@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<title>每月固定支出 & 分期倒數</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+    :root {
+        --bg: #050608;
+        --card: #111318;
+        --accent: #f3d59b;
+        --accent-soft: rgba(243, 213, 155, 0.16);
+        --text: #f7f7f7;
+        --muted: #a0a4b3;
+        --danger: #ff6b81;
+    }
+    * {
+        box-sizing: border-box;
+    }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+        background: radial-gradient(circle at top, #1f2430 0, #050608 55%);
+        color: var(--text);
+        margin: 0;
+        padding: 16px;
+        display: flex;
+        justify-content: center;
+    }
+    .wrap {
+        width: 100%;
+        max-width: 900px;
+    }
+    h1 {
+        font-size: 1.6rem;
+        margin-bottom: 4px;
+    }
+    h1 span {
+        font-size: 0.9rem;
+        color: var(--accent);
+        margin-left: 4px;
+    }
+    .subtitle {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin-bottom: 16px;
+    }
+    .grid {
+        display: grid;
+        gap: 16px;
+    }
+    @media (min-width: 768px) {
+        .grid-2 {
+            grid-template-columns: 1.1fr 1fr;
+        }
+    }
+    .card {
+        background: var(--card);
+        border-radius: 16px;
+        padding: 16px 18px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        border: 1px solid rgba(243, 213, 155, 0.1);
+    }
+    .cardTitle {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+    }
+    .cardTitle h2 {
+        font-size: 1rem;
+        margin: 0;
+    }
+    .cardTitle span {
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+    .field {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 4px 0;
+        gap: 10px;
+        font-size: 0.9rem;
+    }
+    .field label {
+        flex: 1.3;
+    }
+    .field input {
+        flex: 1;
+        padding: 6px 8px;
+        border-radius: 999px;
+        border: 1px solid #2a2f3c;
+        background: #05060b;
+        color: var(--text);
+        font-size: 0.9rem;
+    }
+    .field input:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px rgba(243, 213, 155, 0.3);
+    }
+    .tagRow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+    }
+    .tag {
+        font-size: 0.75rem;
+        padding: 3px 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--accent);
+    }
+    button {
+        margin-top: 12px;
+        width: 100%;
+        padding: 10px 0;
+        border-radius: 999px;
+        border: none;
+        background: linear-gradient(135deg, #f3d59b, #f6c06a);
+        color: #111318;
+        font-weight: 600;
+        font-size: 0.95rem;
+        cursor: pointer;
+    }
+    button:active {
+        transform: scale(0.98);
+    }
+    .resultBox {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: #05060b;
+        border: 1px solid rgba(243, 213, 155, 0.2);
+        font-size: 0.9rem;
+    }
+    .resultRow {
+        display: flex;
+        justify-content: space-between;
+        margin: 3px 0;
+    }
+    .resultLabel {
+        color: var(--muted);
+    }
+    .resultValue {
+        font-weight: 600;
+    }
+    .resultHighlight {
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px dashed rgba(243, 213, 155, 0.3);
+    }
+    .highlightGood {
+        color: #7dffa6;
+    }
+    .highlightWarn {
+        color: #ffd66b;
+    }
+    .highlightBad {
+        color: var(--danger);
+    }
+    .ratioBarWrap {
+        margin-top: 10px;
+    }
+    .ratioBar {
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        background: #1b1f29;
+        overflow: hidden;
+    }
+    .ratioBarInner {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #4de3ff, #f3d59b, #ff6b81);
+        transition: width 0.2s ease-out;
+    }
+    .ratioText {
+        margin-top: 4px;
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+    .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #05060b;
+        border: 1px solid rgba(243, 213, 155, 0.3);
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+    .pillDot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 6px;
+        font-size: 0.8rem;
+    }
+    th, td {
+        padding: 6px 4px;
+        text-align: right;
+    }
+    th:first-child, td:first-child {
+        text-align: left;
+    }
+    th {
+        color: var(--muted);
+        font-weight: 500;
+    }
+    tr:nth-child(even) td {
+        background: rgba(255,255,255,0.01);
+    }
+    .chip {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(125,255,166,0.08);
+        color: #7dffa6;
+        font-size: 0.7rem;
+        margin-left: 4px;
+    }
+</style>
+</head>
+
+<body>
+<div class="wrap">
+    <h1>💰 每月支出儀表板 <span>黑金升級版</span></h1>
+    <div class="subtitle">
+        固定支出＋分期倒數＋分期結束後的夢想生活 💫<br>
+        想調整金額或薪水，直接改數字就會自動更新。
+    </div>
+
+    <div class="grid grid-2">
+        <!-- 左：固定支出 -->
+        <div class="card">
+            <div class="cardTitle">
+                <h2>固定支出</h2>
+                <span>可編輯金額（單位：元/月）</span>
+            </div>
+
+            <div class="field">
+                <label>月薪：</label>
+                <input type="number" id="salary" value="35000">
+            </div>
+
+            <div class="field">
+                <label>扣款日（每月幾號）：</label>
+                <input type="number" id="bill_day" value="5" min="1" max="28">
+            </div>
+
+            <div class="tagRow">
+                <div class="tag">建議：扣款日 1–28 號都可以，預估日期會用這個計算</div>
+            </div>
+
+            <hr style="border:none;border-top:1px dashed #2a2f3c;margin:10px 0;">
+
+            <div class="field">
+                <label>課程分期：</label>
+                <input type="number" id="course1" value="3106">
+            </div>
+            <div class="field">
+                <label>閱讀器分期：</label>
+                <input type="number" id="reader" value="1113">
+            </div>
+            <div class="field">
+                <label>蝦皮分潤：</label>
+                <input type="number" id="shopee" value="3079">
+            </div>
+            <div class="field">
+                <label>健身工廠：</label>
+                <input type="number" id="gym" value="1288">
+            </div>
+            <div class="field">
+                <label>每月給媽媽：</label>
+                <input type="number" id="mom" value="3500">
+            </div>
+            <div class="field">
+                <label>保險（合計）：</label>
+                <input type="number" id="insurance" value="2558">
+            </div>
+            <div class="field">
+                <label>部落格課程分期：</label>
+                <input type="number" id="blog" value="864">
+            </div>
+            <div class="field">
+                <label>手機費（中華＋台哥大）：</label>
+                <input type="number" id="phone" value="829">
+            </div>
+
+            <button onclick="calcAll()">重新計算</button>
+
+            <div class="resultBox" id="fixedResult"></div>
+
+            <div class="ratioBarWrap">
+                <div class="ratioBar">
+                    <div class="ratioBarInner" id="ratioBarInner"></div>
+                </div>
+                <div class="ratioText" id="ratioText"></div>
+            </div>
+        </div>
+
+        <!-- 右：分期倒數 -->
+        <div class="card">
+            <div class="cardTitle">
+                <h2>分期倒數</h2>
+                <span>填寫已繳期數，就會算出剩多少＋預估結束日期</span>
+            </div>
+
+            <div class="pill">
+                <div class="pillDot"></div>
+                分期結束那天，就是生活升級的那天 ✨
+            </div>
+
+            <!-- 課程分期 -->
+            <div style="margin-top:12px;font-size:0.9rem;font-weight:600;">課程分期</div>
+            <div class="field">
+                <label>總期數：</label>
+                <input type="number" id="course1_total" value="12">
+            </div>
+            <div class="field">
+                <label>已繳期數：</label>
+                <input type="number" id="course1_paid" value="2">
+            </div>
+            <div class="field">
+                <label>每期金額：</label>
+                <input type="number" id="course1_pm" value="3106">
+            </div>
+
+            <!-- 閱讀器分期 -->
+            <div style="margin-top:10px;font-size:0.9rem;font-weight:600;">閱讀器分期</div>
+            <div class="field">
+                <label>總期數：</label>
+                <input type="number" id="reader_total" value="6">
+            </div>
+            <div class="field">
+                <label>已繳期數：</label>
+                <input type="number" id="reader_paid" value="2">
+            </div>
+            <div class="field">
+                <label>每期金額：</label>
+                <input type="number" id="reader_pm" value="1113">
+            </div>
+
+            <!-- 部落格課程 -->
+            <div style="margin-top:10px;font-size:0.9rem;font-weight:600;">部落格課程分期</div>
+            <div class="field">
+                <label>總期數：</label>
+                <input type="number" id="blog_total" value="18">
+            </div>
+            <div class="field">
+                <label>已繳期數：</label>
+                <input type="number" id="blog_paid" value="0">
+            </div>
+            <div class="field">
+                <label>每期金額：</label>
+                <input type="number" id="blog_pm" value="864">
+            </div>
+
+            <div class="resultBox" id="installmentResult"></div>
+        </div>
+    </div>
+
+    <!-- 分期總覽表 -->
+    <div class="card" style="margin-top:16px;">
+        <div class="cardTitle">
+            <h2>分期總覽表</h2>
+            <span>一眼看清還要扛多久 🧾</span>
+        </div>
+        <div class="resultBox" id="installmentTableBox"></div>
+    </div>
+
+    <!-- 夢想版：分期結束後的每月餘額 -->
+    <div class="card" style="margin-top:16px;">
+        <div class="cardTitle">
+            <h2>夢想版：分期結束後會多出多少？</h2>
+            <span>全部分期結束後，自由度直接升級 🎉</span>
+        </div>
+        <div class="resultBox" id="dreamBox"></div>
+    </div>
+</div>
+
+<script>
+function num(id) {
+    const v = Number(document.getElementById(id).value);
+    return isNaN(v) ? 0 : v;
+}
+
+function formatMoney(n) {
+    return n.toLocaleString("zh-TW", { maximumFractionDigits: 0 });
+}
+
+function formatDate(d) {
+    if (!d) return "-";
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return y + "/" + m + "/" + day;
+}
+
+// 預估結束日期：依照扣款日＋剩餘期數估算
+function estimateEndDate(remainPeriods, billDay) {
+    if (remainPeriods <= 0) return null;
+
+    const today = new Date();
+    billDay = Math.max(1, Math.min(28, billDay || 5));
+
+    let year = today.getFullYear();
+    let month = today.getMonth(); // 0-based
+    const day = today.getDate();
+
+    // 如果今天還沒過扣款日，這個月算第一期；不然從下個月開始算
+    let firstMonthOffset = (day <= billDay) ? 0 : 1;
+    const totalOffset = firstMonthOffset + (remainPeriods - 1);
+
+    const endMonth = month + totalOffset;
+    const endYear = year + Math.floor(endMonth / 12);
+    const endMonthNorm = endMonth % 12;
+
+    return new Date(endYear, endMonthNorm, billDay);
+}
+
+function calcFixed() {
+    const salary = num("salary");
+
+    const fields = ["course1","reader","shopee","gym","mom","insurance","blog","phone"];
+    let total = 0;
+    fields.forEach(id => { total += num(id); });
+
+    const left = salary - total;
+    const ratio = salary > 0 ? (total / salary) : 0;
+
+    const result = document.getElementById("fixedResult");
+    let ratioMsg = "";
+    let highlightClass = "highlightGood";
+
+    if (ratio <= 0.5) {
+        ratioMsg = "目前固定支出佔收入不到一半，還算蠻輕鬆 👌";
+        highlightClass = "highlightGood";
+    } else if (ratio <= 0.8) {
+        ratioMsg = "固定支出佔收入 50–80%，可以開始慢慢調整分期或非必要支出。";
+        highlightClass = "highlightWarn";
+    } else {
+        ratioMsg = "固定支出超過收入 80%，有點辛苦，可以想一下要不要減少分期或談降費。";
+        highlightClass = "highlightBad";
+    }
+
+    result.innerHTML = `
+        <div class="resultRow">
+            <div class="resultLabel">每月固定支出：</div>
+            <div class="resultValue">${formatMoney(total)} 元</div>
+        </div>
+        <div class="resultRow">
+            <div class="resultLabel">月薪：</div>
+            <div class="resultValue">${formatMoney(salary)} 元</div>
+        </div>
+        <div class="resultRow">
+            <div class="resultLabel">每月可動用餘額：</div>
+            <div class="resultValue">${formatMoney(left)} 元</div>
+        </div>
+        <div class="resultHighlight ${highlightClass}">
+            ${ratioMsg}
+        </div>
+   `;
+
+    const barInner = document.getElementById("ratioBarInner");
+    const ratioText = document.getElementById("ratioText");
+    const percent = Math.max(0, Math.min(1, ratio)) * 100;
+    barInner.style.width = percent + "%";
+    ratioText.textContent = `固定支出佔收入約 ${percent.toFixed(1)}%`;
+}
+
+function calcInstallments() {
+    const billDay = num("bill_day") || 5;
+
+    const items = [
+        { key: "course1", name: "課程分期" },
+        { key: "reader",  name: "閱讀器分期" },
+        { key: "blog",    name: "部落格課程分期" },
+    ];
+
+    let htmlList = "";
+    let tableRows = "";
+    let finishedCount = 0;
+    let maxRemainPeriods = 0;
+    let totalRemainAmountAll = 0;
+
+    items.forEach(item => {
+        const total = num(item.key + "_total");
+        const paid  = num(item.key + "_paid");
+        const pm    = num(item.key + "_pm");
+
+        const remainPeriods = Math.max(0, total - paid);
+        const remainAmount  = remainPeriods * pm;
+        totalRemainAmountAll += remainAmount;
+        if (remainPeriods > maxRemainPeriods) maxRemainPeriods = remainPeriods;
+
+        let endDate = null;
+        if (remainPeriods > 0) {
+            endDate = estimateEndDate(remainPeriods, billDay);
+        }
+
+        if (remainPeriods === 0 && total > 0) {
+            finishedCount += 1;
+        }
+
+        htmlList += `
+            <div class="resultRow">
+                <div class="resultLabel">${item.name}</div>
+                <div class="resultValue">
+                    剩餘 ${remainPeriods} 期，共 ${formatMoney(remainAmount)} 元
+                    ${remainPeriods > 0 ? `<br><span style="font-size:0.8rem;color:#a0a4b3;">預估結束日：${formatDate(endDate)}</span>` : ""}
+                    ${remainPeriods === 0 && total > 0 ? '<span class="chip">已結束 🎉</span>' : ""}
+                </div>
+            </div>
+        `;
+
+        tableRows += `
+            <tr>
+                <td>${item.name}</td>
+                <td>${total}</td>
+                <td>${paid}</td>
+                <td>${remainPeriods}</td>
+                <td>${formatMoney(pm)}</td>
+                <td>${formatMoney(remainAmount)}</td>
+                <td>${remainPeriods > 0 ? formatDate(endDate) : "-"}</td>
+            </tr>
+        `;
+    });
+
+    const box = document.getElementById("installmentResult");
+
+    let overallText = "";
+    if (maxRemainPeriods > 0) {
+        const overallEndDate = estimateEndDate(maxRemainPeriods, billDay);
+        overallText = `全部分期預估還要約 ${maxRemainPeriods} 個月，總共約 ${formatMoney(totalRemainAmountAll)} 元，<br>大約會在 <b>${formatDate(overallEndDate)}</b> 左右全部繳清。`;
+    } else {
+        overallText = "目前沒有未完的分期，恭喜你已經是無分期狀態 🎉";
+    }
+
+    box.innerHTML = `
+        ${htmlList}
+        <div class="resultHighlight">
+            ${finishedCount > 0 
+                ? "已經有 " + finishedCount + " 個分期結束了，離無分期生活越來越近 ✨"
+                : "還沒有結束的分期，但沒關係，慢慢來，一期一期扛過去就好。"}
+            <br><br>${overallText}
+        </div>
+    `;
+
+    const tableBox = document.getElementById("installmentTableBox");
+    tableBox.innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>項目</th>
+                    <th>總期數</th>
+                    <th>已繳</th>
+                    <th>剩餘期數</th>
+                    <th>每期金額</th>
+                    <th>剩餘總額</th>
+                    <th>預估結束日</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${tableRows}
+            </tbody>
+        </table>
+    `;
+}
+
+function calcDream() {
+    const salary = num("salary");
+
+    // 全部固定支出
+    const fields = ["course1","reader","shopee","gym","mom","insurance","blog","phone"];
+    let totalFixed = 0;
+    fields.forEach(id => { totalFixed += num(id); });
+
+    // 分期型支出（之後會消失的）
+    const monthlyInstallments = num("course1") + num("reader") + num("blog");
+
+    const currentLeft = salary - totalFixed;
+    const futureLeft = salary - (totalFixed - monthlyInstallments);
+    const extra = futureLeft - currentLeft; // 理論上 = monthlyInstallments
+
+    const dreamBox = document.getElementById("dreamBox");
+
+    dreamBox.innerHTML = `
+        <div class="resultRow">
+            <div class="resultLabel">現在每月可用餘額：</div>
+            <div class="resultValue">${formatMoney(currentLeft)} 元</div>
+        </div>
+        <div class="resultRow">
+            <div class="resultLabel">全部分期結束後，每月可用餘額：</div>
+            <div class="resultValue">${formatMoney(futureLeft)} 元</div>
+        </div>
+        <div class="resultHighlight ${extra > 0 ? "highlightGood" : "highlightWarn"}">
+            ${extra > 0 
+                ? "分期全部結束後，你每個月大概會多出 <b>" + formatMoney(extra) + " 元</b> 可以拿來存錢、追星或犒賞自己 ✨"
+                : "目前分期不多，未來增加的餘額不大，但也代表你壓力沒有到爆炸，可以慢慢調整。"}
+        </div>
+    `;
+}
+
+function calcAll() {
+    calcFixed();
+    calcInstallments();
+    calcDream();
+}
+
+// 自動偵測輸入變動，讓體驗更滑順
+document.addEventListener("input", function() {
+    calcAll();
+});
+
+// 初始載入就算一次
+calcAll();
+</script>
+
+</body>
+</html>
